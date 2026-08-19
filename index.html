@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Class & Notes Player</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #0f0f0f; color: #fff; font-family: -apple-system, sans-serif; }
+        
+        .header { text-align: center; font-size: 12px; color: #888; padding: 8px; background: #141414; }
+        .header span { color: #ffcc00; font-weight: bold; }
+        
+        /* Bada aur Full View Player */
+        .player-wrapper { 
+            width: 100%; 
+            height: 60vh; 
+            position: relative; 
+            background: #000;
+        }
+        .player-wrapper iframe { 
+            width: 100%; 
+            height: 100%; 
+            border: none; 
+        }
+
+        .content-section { padding: 15px; position: relative; }
+        
+        /* Floating PDF Button */
+        .floating-btn {
+            position: absolute; right: 20px; top: -25px;
+            background: #ff9900; color: #000; padding: 10px 20px;
+            border-radius: 25px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 100;
+        }
+
+        .current-title { font-size: 16px; font-weight: bold; margin-bottom: 20px; color: #fff; }
+        .section-title { margin: 25px 0 15px 5px; font-size: 13px; color: #ff9900; font-weight: bold; text-transform: uppercase; }
+        
+        .list-container { display: flex; flex-direction: column; gap: 8px; }
+        .item { background: #1a1a1a; padding: 15px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; border-left: 4px solid transparent; transition: 0.2s; }
+        .item:hover { background: #252525; }
+        .item.active { background: #2a2d35; border-left-color: #3ea6ff; }
+        .item.pdf-item { background: #1e1a14; border-left-color: #ff9900; }
+        .item-id { color: #888; margin-right: 15px; font-weight: bold; min-width: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="header">⚡ Powered by [<span>⚔️ SaTyam ⚔️</span>]🚩</div>
+
+<div class="player-wrapper" id="playerWrapper">
+    <iframe id="videoPlayer" src="" allowfullscreen></iframe>
+</div>
+
+<div class="content-section">
+    <div class="floating-btn" onclick="scrollToPDFs()">📚 PDF Notes</div>
+    <div class="current-title" id="currentTitle">Select a lecture</div>
+    
+    <div class="section-title">Video Lectures</div>
+    <div class="list-container" id="videoList"></div>
+
+    <div class="section-title" id="pdfSection">PDF Study Materials</div>
+    <div class="list-container" id="pdfList"></div>
+</div>
+
+<script>
+    const videos = [
+        { name: "ENGLISH CLASS 1 APPROACH, METHOD & TECHNIQUES", id: "14tsGExvfBFzVkSeJSrUn1V4zdD6PUsP6" },
+        { name: "ENGLISH CLASS 2 GRAMMAR CUM TRANSLATION METHOD / DIRECT METHOD", id: "1w4N_z0z0f_cZPNhVpLV7-ProTAlwUctZ" },
+        { name: "ENGLISH CLASS 3 BILINGUAL METHOD / DR. WEST NEW METHOD", id: "1DT8Ul3bOLrONoIp0zaJAHjBRvNxLsIsG" },
+        { name: "ENGLISH CLASS 4 DRILL METHOD / APPROACH", id: "1DALYzYDuYzgofVpMsmdrLpbcgjBfKlxq" },
+        { name: "ENGLISH CLASS 5 SITUATIONAL / COMMUNICATIVE APPROACH", id: "1UbDT6xdnbO6_-zgbpK7j4klZIK8vt2Np" },
+        { name: "ENGLISH CLASS 6 ORAL APPROACH", id: "1Dx_8EcAvnW8ce0vlgxKMTI52sSmM5e6i" },
+        { name: "ENGLISH CLASS 7 PROSE AND POETRY / AUDIO VISUAL AIDS", id: "1VsnjO0php4jYDJmAGu8EWb_pZ-ScJTY9" },
+        { name: "ENGLISH CLASS 8 SENTENCE", id: "1xLMjNHVm4b-OlA-W3R57Dd2wh9BU6A9d" },
+        { name: "ENGLISH CLASS 9 CLAUSE", id: "1U_c6mIOG6yzzHkceWbiygdUbzMr5nHaV" },
+        { name: "ENGLISH CLASS 10 CHAPTER 1 TEST", id: "17jISe7aWF-wkCDKZTcc4-OxcxLDNWvuq" },
+        { name: "ENGLISH CLASS 11 STRUCTURE OF SENTENCES", id: "134vfL6v3mB0tDEMDjSvQZrtl2fO7a9T2" },
+        { name: "ENGLISH CLASS 12 NOUN", id: "1b3rKCdRgWc7icfKVWWLSvTqSIZezVky8" },
+        { name: "PRONOUN", id: "1mFHIoGQwZdbRG-GOK_CLJG9EdjSWP1Pd" },
+        { name: "PRONOUN PART 2", id: "1swe4snq2xocQLfkZJsqvJOilV7_zxard" },
+        { name: "RULES OF PRONOUN", id: "1A6EGDSVOOOdswBPNrqvx5AJ878f_ICV1" },
+        { name: "RULES OF PRONOUN PART 2", id: "1T6tTooEBIEe_a7cr5OlbGZ2Gu0DH5CAV" },
+        { name: "ADJECTIVE", id: "12PXC_ZKkwKJnkyZlf4c7cB0y_1BSAo0T" },
+        { name: "COMPARISON OF ADJECTIVE", id: "1jBrMqrtDFisUQ1BX0wRFXkfu49vy0sv9" },
+        { name: "TRANSFORMATION OF ADJECTIVE", id: "1TIc6e9u-10wAQOdDX73V_G6DwUshL3Tm" },
+        { name: "TRANSFORMATION OF ADJECTIVE", id: "1-dqYQUtAqKDUVfHyS6zUElySr_Y97qOz" },
+        { name: "CONJUNCTION", id: "1rfzwZUpJcg1GpVv28Wd9EM_a-hulo1iw" },
+        { name: "PREPOSITION PART 1", id: "1Q-ZBYt-jqXWiwpWUPFj-n3VvqcazkUUC" },
+        { name: "PREPOSITION PART 2", id: "1-26kDd5NkaWkdazvx97zKGuvL-t9LMKs" },
+        { name: "PREPOSITION PART 3", id: "1a3nf7nG50IktvVeX7LZPltluk6pp3f-D" },
+        { name: "PREPOSITION LAST PART", id: "1DnwQgY8PPfTu1MCYWT0oH-Eg87lQEBrK" },
+        { name: "TENSE PART 1", id: "1a8TKtUEWKQT3qhPqAwQSedukai6q9OAD" },
+        { name: "PRESENT CONTINUOUS TENSE", id: "1nlSktrV8W7r39rHVjEApW_ua3-pTSSrb" },
+        { name: "PAST TENSE", id: "1bzOXpH04OQ0WoL8vLPMCtBzNtFaC6r72" },
+        { name: "PAST TENSE", id: "1G7S9LeVUkubq07cmyPXmUqrKglXXkDOz" },
+        { name: "FUTURE TENSE", id: "1nNPWf5IvEuXh3jasiy_MPYknKkPqUhwx" },
+        { name: "FUTURE TENSE", id: "1A8tAKM6pU5D7Jk6XKBbaWdoHIWXzxPKX" },
+        { name: "FUTURE TENSE", id: "1hIBuKGR00tVegufk8Hs5ReeP4xYPkuIi" },
+        { name: "FUTURE TENSE EXERCISE", id: "12FF1DzrIJ5UqHHksBg6YouA5EFa64YCY" },
+        { name: "ACTIVE & PASSIVE VOICE PART 1", id: "1d2VSBMOlP03HU_VR-9137UQWtvjvAfIE" },
+        { name: "ACTIVE & PASSIVE VOICE PART 2", id: "1aTKFlSDCblLyJSXdR3ybUp-5LnvBJSxw" },
+        { name: "ACTIVE & PASSIVE VOICE PART 3", id: "1MRDA5YTTQjakLavfT2jTqzFpXb29VakP" },
+        { name: "ACTIVE & PASSIVE VOICE PART 4", id: "167-9vzLLLG2_UU9-GHuSRRviDkmgx1Iu" },
+        { name: "DIRECT & INDIRECT NARRATION", id: "1X4ny5bg90xzn8TkGKMlYbtqd0qKvr0_C" },
+        { name: "DIRECT & INDIRECT SPEECH PART 2", id: "1_bYy7vbXqPrha2xFmfg16piQ_VFhiiAZ" },
+        { name: "DIRECT & INDIRECT NARRATION PART 3", id: "1a0wlxE0Mo92AF_hBnAuftdjhLAucVazQ" },
+        { name: "DIRECT AND INDIRECT SENTENCE", id: "1Hr_9McrXh7rFhtaqoIrVx-Y95NxMzkMJ" },
+        { name: "DIRECT AND INDIRECT SPEECH PART 5", id: "12htFzHxthRypORiFmFLsYjLCFsX_Z9AF" },
+        { name: "DIRECT AND INDIRECT PRACTICE PART 6", id: "1OnhlE-2S07U-vT1HidWp_ARDVMKcCzM_" },
+        { name: "APPLICATION WRITING", id: "1GPE5QLz-wc8eiDsSZcAOECf2hT81ClZE" },
+        { name: "LETTER WRITING", id: "1vTXoZKVzzjpLGjGhevN5JlH61sLFIzJq" },
+        { name: "ONE WORD SUBSTITUTION", id: "18iikPq0epAD5jSD1BnZff4fGW8IYZrZy" },
+        { name: "ONE WORD SUBSTITUTION", id: "1c86fCpDEypYc4SHTXkchaLmOxyfWDeNs" },
+        { name: "ARTICLE PART 1", id: "1fi6kfr7yXquC3WJhVCGVqoiiwd8lCC9j" },
+        { name: "ARTICLE PART 2", id: "1Hz05IR6MNQK1XvJatrIRVphwDe982HdF" },
+        { name: "ARTICLE PART 3", id: "1avW0Axobo2KkWMiWz39sx_XqcHSn6D7j" },
+        { name: "ARTICLE EXERCISE", id: "1p1K8MzlZe-IXTI7gyJaswpb4rgs11eW2" },
+        { name: "LESSON PLAN", id: "1B5ZJrQuGclSaRG8h8KOdtIsf1pLctJ_E" },
+        { name: "TLM", id: "1vkCktadW_t_jYmyGggAO1unNmGgN0RYi" },
+        { name: "PHONEMES / SYLLABLE", id: "1VziO3XEFC1fG37RS0gjTZxybGlDd2lOb" },
+        { name: "PUNCTUATION MARKS", id: "1maSWGzrT4E60S1AAfIw_bZghEqMMyWFE" },
+        { name: "PUNCTUATION MARKS PART 2", id: "13n92mzbx1TnsJxIeBov2aOpxWGEsmIN6" },
+        { name: "COMPOSITION", id: "1cGrIK2Rcv4X0tRB2hw-jS2k1Eyu7vSFh" },
+        { name: "COMPOSITION", id: "1sVRPqDitbsdBGn1Cw94-F-i6fagsFJve" },
+        { name: "ADVERB CLASS", id: "1AICsdgqJR8kkJ1PKUzMennrkf0Kzre3j" },
+        { name: "ENGLISH MCQ QUESTIONS", id: "1EWVZPLYScSZtzlzOGOOME9bQf4AeqEx3" },
+        { name: "COMPLEX AND COMPOUND SENTENCE", id: "1cpyusxMch2t3CbjkKlVq5hszOUs_1BKo" },
+        { name: "TRANSFORMATION OF COMPOUND & COMPLEX SENTENCE", id: "1U6h3avUqKf2p8vXB36IHfgkjQaR8Eqlg" },
+        { name: "SIMPLE TO COMPOUND SENTENCE", id: "1CigZ5j2DT_Yc6FxnJMFTIhvwI3-JhXno" }
+    ];
+
+    const pdfs = [
+        { name: "📚 STUDY NOTES", id: "1SjkwIvzE7U003KhIqtiy8j5C62aVi9lu" },
+        { name: "📝 SHORT ANSWER QUESTIONS", id: "1erRA1rz-55aJEbzF3OTaLWVycftLa5AP" },
+        { name: "❓ MULTIPLE CHOICE QUESTIONS (MCQ)", id: "15ldAIZvn_Gzif_DaJWYuEUXu9LT-M6Gi" }
+    ];
+
+    function playItem(id, name, element) {
+        document.querySelectorAll('.item').forEach(el => el.classList.remove('active'));
+        element.classList.add('active');
+        document.getElementById('videoPlayer').src = `https://drive.google.com/file/d/${id}/preview`;
+        document.getElementById('currentTitle').innerText = name;
+        
+        // Auto scroll to top player when item clicked
+        document.getElementById('playerWrapper').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function scrollToPDFs() { 
+        document.getElementById('pdfSection').scrollIntoView({ behavior: 'smooth' }); 
+    }
+
+    const vContainer = document.getElementById('videoList');
+    videos.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<span class="item-id">${(index+1).toString().padStart(3, '0')}</span><span>${item.name}</span>`;
+        div.onclick = () => playItem(item.id, item.name, div);
+        vContainer.appendChild(div);
+    });
+
+    const pContainer = document.getElementById('pdfList');
+    pdfs.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'item pdf-item';
+        div.innerHTML = `<span class="item-id">${(videos.length + index + 1).toString().padStart(3, '0')}</span><span>${item.name}</span>`;
+        div.onclick = () => playItem(item.id, item.name, div);
+        pContainer.appendChild(div);
+    });
+
+    // Default play first video
+    playItem(videos[0].id, videos[0].name, vContainer.firstElementChild);
+</script>
+</body>
+</html>
